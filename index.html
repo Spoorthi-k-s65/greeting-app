@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A fun greeting page that welcomes you with a party celebration!">
+    <title>🎉 Party Greeting App</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Pacifico&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- Confetti Canvas -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Party Popper Emojis that burst on screen -->
+    <div class="party-poppers" id="partyPoppers"></div>
+
+    <!-- Main Content -->
+    <div class="container" id="mainContainer">
+        <!-- Input Section -->
+        <div class="card" id="inputCard">
+            <div class="card-glow"></div>
+            <div class="icon-bounce">🎉</div>
+            <h1 class="title">Let's Party!</h1>
+            <p class="subtitle">Enter your name and let the celebration begin</p>
+            <div class="input-group">
+                <input type="text" id="nameInput" placeholder="Your awesome name..." autocomplete="off" maxlength="30">
+                <button id="greetBtn" onclick="greetUser()">
+                    <span class="btn-text">🎊 Celebrate!</span>
+                    <span class="btn-shine"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Greeting Section (hidden initially) -->
+        <div class="greeting-card hidden" id="greetingCard">
+            <div class="card-glow greeting-glow"></div>
+            <div class="greeting-emojis">
+                <span class="float-emoji" style="--delay: 0s; --x: -40px;">🎈</span>
+                <span class="float-emoji" style="--delay: 0.3s; --x: 30px;">🎊</span>
+                <span class="float-emoji" style="--delay: 0.6s; --x: -20px;">🥳</span>
+                <span class="float-emoji" style="--delay: 0.9s; --x: 50px;">🎉</span>
+                <span class="float-emoji" style="--delay: 1.2s; --x: -50px;">🎁</span>
+            </div>
+            <h1 class="greeting-title" id="greetingTitle"></h1>
+            <p class="greeting-message" id="greetingMessage"></p>
+            <div class="party-row">
+                <span class="popper-anim">🎉</span>
+                <span class="popper-anim" style="animation-delay: 0.2s;">🎊</span>
+                <span class="popper-anim" style="animation-delay: 0.4s;">🎉</span>
+                <span class="popper-anim" style="animation-delay: 0.6s;">🎊</span>
+                <span class="popper-anim" style="animation-delay: 0.8s;">🎉</span>
+            </div>
+            <button id="resetBtn" onclick="resetGreeting()">
+                <span class="btn-text">🔄 Greet Someone Else</span>
+                <span class="btn-shine"></span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Floating Background Shapes -->
+    <div class="bg-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+        <div class="shape shape-4"></div>
+        <div class="shape shape-5"></div>
+    </div>
+
+    <script>
+        // ===== CONFETTI ENGINE =====
+        const canvas = document.getElementById('confettiCanvas');
+        const ctx = canvas.getContext('2d');
+        let confettiPieces = [];
+        let animationId;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const confettiColors = [
+            '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4',
+            '#FFEAA7', '#DDA0DD', '#98D8C8', '#F7DC6F',
+            '#BB8FCE', '#85C1E9', '#F8C471', '#82E0AA',
+            '#FF69B4', '#00CED1', '#FFD700', '#FF4500'
+        ];
+
+        class ConfettiPiece {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height - canvas.height;
+                this.size = Math.random() * 8 + 4;
+                this.speedY = Math.random() * 3 + 2;
+                this.speedX = Math.random() * 4 - 2;
+                this.color = confettiColors[Math.floor(Math.random() * confettiColors.length)];
+                this.rotation = Math.random() * 360;
+                this.rotationSpeed = Math.random() * 10 - 5;
+                this.opacity = 1;
+                this.shape = Math.random() > 0.5 ? 'rect' : 'circle';
+            }
+
+            update() {
+                this.y += this.speedY;
+                this.x += this.speedX;
+                this.rotation += this.rotationSpeed;
+                this.speedX += Math.random() * 0.2 - 0.1;
+                if (this.y > canvas.height) {
+                    this.opacity -= 0.02;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate((this.rotation * Math.PI) / 180);
+                ctx.globalAlpha = this.opacity;
+                ctx.fillStyle = this.color;
+
+                if (this.shape === 'rect') {
+                    ctx.fillRect(-this.size / 2, -this.size / 4, this.size, this.size / 2);
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.size / 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+        }
+
+        function launchConfetti(count = 150) {
+            for (let i = 0; i < count; i++) {
+                confettiPieces.push(new ConfettiPiece());
+            }
+            if (!animationId) animateConfetti();
+        }
+
+        function animateConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            confettiPieces = confettiPieces.filter(p => p.opacity > 0);
+            confettiPieces.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            if (confettiPieces.length > 0) {
+                animationId = requestAnimationFrame(animateConfetti);
+            } else {
+                animationId = null;
+            }
+        }
+
+        // ===== PARTY POPPERS BURST =====
+        function burstPartyPoppers() {
+            const container = document.getElementById('partyPoppers');
+            const emojis = ['🎉', '🎊', '🥳', '🎈', '🎁', '🪅', '✨', '💥', '🎆', '🎇'];
+
+            for (let i = 0; i < 20; i++) {
+                const popper = document.createElement('div');
+                popper.className = 'popper-burst';
+                popper.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                popper.style.left = Math.random() * 100 + 'vw';
+                popper.style.top = Math.random() * 100 + 'vh';
+                popper.style.setProperty('--size', (Math.random() * 30 + 20) + 'px');
+                popper.style.animationDuration = (Math.random() * 1.5 + 1) + 's';
+                popper.style.animationDelay = (Math.random() * 0.5) + 's';
+                container.appendChild(popper);
+
+                setTimeout(() => popper.remove(), 3000);
+            }
+        }
+
+        // ===== GREETING LOGIC =====
+        function getTimeGreeting() {
+            const hour = new Date().getHours();
+            if (hour < 12) return 'Good Morning';
+            if (hour < 17) return 'Good Afternoon';
+            if (hour < 21) return 'Good Evening';
+            return 'Good Night';
+        }
+
+        function greetUser() {
+            const nameInput = document.getElementById('nameInput');
+            const name = nameInput.value.trim();
+
+            if (!name) {
+                nameInput.classList.add('shake');
+                nameInput.placeholder = 'Please enter your name! 😊';
+                setTimeout(() => nameInput.classList.remove('shake'), 600);
+                return;
+            }
+
+            const greeting = getTimeGreeting();
+            const inputCard = document.getElementById('inputCard');
+            const greetingCard = document.getElementById('greetingCard');
+
+            // Set greeting content
+            document.getElementById('greetingTitle').textContent = `${greeting}, ${name}! 🎉`;
+
+            const messages = [
+                `Welcome to the party, ${name}! You're absolutely amazing! 🌟`,
+                `Hey ${name}! The celebration starts now! Let's gooo! 🚀`,
+                `${name}, you just made this party 100x better! 🎶`,
+                `The one and only ${name} has arrived! Let the fun begin! 💃`,
+            ];
+            document.getElementById('greetingMessage').textContent =
+                messages[Math.floor(Math.random() * messages.length)];
+
+            // Transition cards
+            inputCard.classList.add('exit');
+            setTimeout(() => {
+                inputCard.classList.add('hidden');
+                inputCard.classList.remove('exit');
+                greetingCard.classList.remove('hidden');
+                greetingCard.classList.add('enter');
+
+                // PARTY TIME! 🎉
+                launchConfetti(200);
+                burstPartyPoppers();
+
+                // Second wave of confetti
+                setTimeout(() => launchConfetti(100), 1500);
+                setTimeout(() => burstPartyPoppers(), 1000);
+            }, 500);
+        }
+
+        function resetGreeting() {
+            const inputCard = document.getElementById('inputCard');
+            const greetingCard = document.getElementById('greetingCard');
+
+            greetingCard.classList.add('exit');
+            setTimeout(() => {
+                greetingCard.classList.add('hidden');
+                greetingCard.classList.remove('exit', 'enter');
+                inputCard.classList.remove('hidden');
+                inputCard.classList.add('enter');
+                document.getElementById('nameInput').value = '';
+                setTimeout(() => inputCard.classList.remove('enter'), 600);
+            }, 500);
+        }
+
+        // Enter key support
+        document.getElementById('nameInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') greetUser();
+        });
+
+        // Initial entrance animation
+        window.addEventListener('load', () => {
+            document.getElementById('inputCard').classList.add('enter');
+            // Welcome burst
+            setTimeout(() => burstPartyPoppers(), 500);
+            setTimeout(() => launchConfetti(80), 300);
+        });
+    </script>
+</body>
+
+</html>
